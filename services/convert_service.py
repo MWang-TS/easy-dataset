@@ -110,6 +110,43 @@ class ConvertService:
                 return {'success': False, 'message': f'输入目录不存在: {input_dir}'}
             os.makedirs(output_dir, exist_ok=True)
 
+            xml_files = list(Path(input_dir).rglob('*.xml'))
+            if not xml_files:
+                return {'success': False, 'message': '未找到 XML 文件'}
+
+            # 先解析一遍，顺便收集类别名（未提供映射时自动编号）
+            parsed = []
+            all_names = set()
+            for xf in xml_files:
+                try:
+                    root = ET.parse(str(xf)).getroot()
+                except Exception as e:
+                    parsed.append((xf, None, f'{xf.name}: {e}'))
+                    continue
+                size = root.find('size')
+                try:
+                    W = int(float((size.findtext('width') if size is not None else 0) or 0))
+                    H = int(float((size.findtext('height') if size is not None else 0) or 0))
+                except (TypeError, ValueError):
+                    W = H = 0
+                objects = []
+                for obj in root.findall('object'):
+                    name = (obj.findtext('name') or '').strip()
+                    box = obj.find('bndbox')
+                    if not name or box is None:
+                        continue
+                    try:
+                        x1 = float(box.findtext('xmin') or 0)
+                        y1 = float(box.findtext('ymin') or 0)
+                        x2 = float(box.findtext('xmax') or 0)
+                        y2 = float(box.findtext('ymax') or 0)
+                    except (TypeError, ValueError):
+                        continue
+                    objects.append((name, x1, y1, x2, y2))
+                    all_names.add(name)
+                parsed.append((xf, {'W': W, 'H': H, 'objects': objects}, ''))
+
+            # 类别映射：前端提供则严格使用；未提供则按名称排序自动编号
             name2id: Dict[str, int] = {}
             if labels:
                 for k, v in labels.items():
@@ -117,49 +154,69 @@ class ConvertService:
                         name2id[str(k)] = v
                     else:
                         name2id[str(v)] = int(k)
-
-            xml_files = list(Path(input_dir).rglob('*.xml'))
-            if not xml_files:
-                return {'success': False, 'message': '未找到 XML 文件'}
+                unmapped = sorted(n for n in all_names if n not in name2id)
+            else:
+                name2id = {n: i for i, n in enumerate(sorted(all_names))}
+                unmapped = []
 
             converted, skipped, errors = 0, 0, []
-            for xf in xml_files:
-                try:
-                    tree = ET.parse(str(xf))
-                    root = tree.getroot()
-                    size = root.find('size')
-                    W = int(size.find('width').text)
-                    H = int(size.find('height').text)
-                    if W == 0 or H == 0:
-                        skipped += 1
+            used_stems: Dict[str, str] = {}
+            for xf, data, err in parsed:
+                if data is None:
+                    errors.append(err)
+                    continue
+                W, H = data['W'], data['H']
+                if W == 0 or H == 0:
+                    skipped += 1
+                    continue
+                lines = []
+                for name, x1, y1, x2, y2 in data['objects']:
+                    cid = name2id.get(name)
+                    if cid is None:
                         continue
-                    lines = []
-                    for obj in root.findall('object'):
-                        name = obj.find('name').text.strip()
-                        if name not in name2id:
-                            continue
-                        cid = name2id[name]
-                        bndbox = obj.find('bndbox')
-                        x1 = float(bndbox.find('xmin').text)
-                        y1 = float(bndbox.find('ymin').text)
-                        x2 = float(bndbox.find('xmax').text)
-                        y2 = float(bndbox.find('ymax').text)
-                        cx = ((x1 + x2) / 2) / W
-                        cy = ((y1 + y2) / 2) / H
-                        bw = (x2 - x1) / W
-                        bh = (y2 - y1) / H
-                        lines.append(f'{cid} {cx:.6f} {cy:.6f} {bw:.6f} {bh:.6f}')
-                    out_path = os.path.join(output_dir, xf.stem + '.txt')
-                    with open(out_path, 'w', encoding='utf-8') as f:
-                        f.write('\n'.join(lines))
-                    converted += 1
-                except Exception as e:
-                    errors.append(f'{xf.name}: {e}')
+                    if x2 <= x1 or y2 <= y1:
+                        continue
+                    cx = ((x1 + x2) / 2) / W
+                    cy = ((y1 + y2) / 2) / H
+                    bw = (x2 - x1) / W
+                    bh = (y2 - y1) / H
+                    lines.append(f'{cid} {cx:.6f} {cy:.6f} {bw:.6f} {bh:.6f}')
+
+                stem = xf.stem
+                if stem in used_stems:
+                    # train/val 下同名文件：用「父目录名_文件名」避免互相覆盖
+                    parent = xf.parent.name or 'sub'
+                    stem = f'{parent}_{stem}'
+                used_stems[stem] = str(xf)
+
+                out_path = os.path.join(output_dir, stem + '.txt')
+                with open(out_path, 'w', encoding='utf-8', newline='\n') as f:
+                    f.write('\n'.join(lines))
+                converted += 1
+
+            # 写入 classes.txt，便于客户端自动识别类别
+            if name2id:
+                max_id = max(name2id.values())
+                names = [f'class_{i}' for i in range(max_id + 1)]
+                for name, cid in name2id.items():
+                    names[cid] = name
+                with open(os.path.join(output_dir, 'classes.txt'), 'w',
+                          encoding='utf-8', newline='\n') as f:
+                    f.write('\n'.join(names) + '\n')
+
+            message = f'转换完成：{converted} 成功，{skipped} 跳过，{len(errors)} 失败'
+            if not labels and name2id:
+                pairs = '，'.join(f'{n}={i}' for n, i in sorted(name2id.items(), key=lambda kv: kv[1]))
+                message += f'；自动识别类别：{pairs}'
+            if unmapped:
+                message += f'；未映射类别（已跳过）：{", ".join(unmapped)}'
 
             return {
                 'success': True,
-                'message': f'转换完成：{converted} 成功，{skipped} 跳过，{len(errors)} 失败',
+                'message': message,
                 'converted': converted, 'skipped': skipped, 'errors': errors,
+                'classes': {n: i for n, i in sorted(name2id.items(), key=lambda kv: kv[1])},
+                'unmapped': unmapped,
             }
         except Exception as e:
             return {'success': False, 'message': str(e)}

@@ -243,7 +243,8 @@
     "issueFilesFound": "发现问题文件",
     "orphanImageFiles": "孤立图片（无对应标签）",
     "orphanLabelFiles": "孤立标签（无对应图片）",
-    "yesterday": "昨天"
+    "yesterday": "昨天",
+    "vocDetected": "已自动识别 Pascal VOC 格式（annotations/xmls/*.xml），标注直接解析 XML，无需转换即可质检。"
   },
   "viewer": {
     "imageDir": "图片目录",
@@ -266,7 +267,8 @@
     "noLabel": "无标签",
     "parseFailed": "解析失败",
     "loadFailed": "加载失败",
-    "boxCount": "{{count}} 框"
+    "boxCount": "{{count}} 框",
+    "vocDetected": "已自动识别 Pascal VOC 格式，直接读取 XML 标注框；如需修改标注，请先到「格式转换」转成 YOLO。"
   },
   "convert": {
     "title": "格式转换",
@@ -293,7 +295,7 @@
     "fromId": "原 ID",
     "toId": "新 ID",
     "descLabelme2yolo": "将 LabelMe JSON 标注转换为 YOLO TXT 格式",
-    "descVoc2yolo": "将 Pascal VOC XML 转换为 YOLO TXT 格式",
+    "descVoc2yolo": "将 Pascal VOC XML 转换为 YOLO TXT（未填类别映射时自动识别，并生成 classes.txt）",
     "descYolo2voc": "将 YOLO TXT 转换为 Pascal VOC XML 格式",
     "descClassRemap": "重命名或重映射 YOLO 标签中的类别 ID",
     "descYolo2coco": "将 YOLO 数据集导出为 COCO 格式 JSON",

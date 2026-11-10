@@ -40,6 +40,7 @@ export default function DatasetViewer() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [labelFormat, setLabelFormat] = useState<"yolo" | "voc">("yolo");
 
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [previewB64, setPreviewB64] = useState<string | null>(null);
@@ -150,6 +151,7 @@ export default function DatasetViewer() {
     setError(null);
     setImages([]);
     setThumbnails({});
+    setLabelFormat("yolo");
     try {
       const params: Record<string, unknown> = {
         image_dir: imageDir,
@@ -170,11 +172,18 @@ export default function DatasetViewer() {
         success: boolean; message?: string;
         images: ImageItem[]; total: number;
         counts?: Counts;
+        class_names?: string[];
+        label_format?: "yolo" | "voc";
       };
       if (!res.success) { setError(res.message || t('viewer.loadFailed')); return; }
       setImages(res.images);
       setTotal(res.total);
       if (res.counts) setCounts(res.counts);
+      setLabelFormat(res.label_format === "voc" ? "voc" : "yolo");
+      if (res.class_names && res.class_names.length > 0) {
+        setClassNames(res.class_names);
+        setDatasetContext({ classNames: res.class_names });
+      }
       setPage(p);
       setSelectedIdx(null);
       setPreviewB64(null);
@@ -282,6 +291,15 @@ export default function DatasetViewer() {
       </div>
 
       {error && <div className="text-xs px-1" style={{ color: "hsl(var(--destructive))" }}>{error}</div>}
+
+      {labelFormat === "voc" && (
+        <div
+          className="text-[11px] px-2.5 py-2 rounded-md leading-relaxed"
+          style={{ background: "hsl(var(--primary) / 0.08)", color: "hsl(var(--primary))", border: "1px solid hsl(var(--primary) / 0.25)" }}
+        >
+          {t('viewer.vocDetected')}
+        </div>
+      )}
 
       {/* 图片列表卡片：顶部内嵌类别筛选 chips */}
       <div className="rounded-xl overflow-hidden flex flex-col" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>

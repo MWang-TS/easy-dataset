@@ -45,6 +45,9 @@ export interface DatasetAnalysis {
   class_names: string[];
   image_dir: string;
   label_dir: string;
+  /** 标注格式：yolo（txt）或 voc（xml），由后端自动识别 */
+  label_format?: "yolo" | "voc";
+  voc_segments?: { split: string; image_dir: string; xml_dir: string }[];
   orphan_image_paths: string[];
   orphan_label_paths: string[];
   empty_label_paths: string[];

@@ -1342,7 +1342,7 @@ export default function Annotation() {
             className="flex-shrink-0 flex items-center justify-between gap-2 px-3 py-1.5 rounded-md text-xs"
             style={{ background: "hsl(var(--destructive) / 0.12)", color: "hsl(var(--destructive))" }}
           >
-            <span className="truncate">{error}</span>
+            <span className="flex-1 whitespace-normal break-words leading-relaxed">{error}</span>
             <button onClick={clearError} className="text-[10px] underline flex-shrink-0">
               {t("common.close")}
             </button>

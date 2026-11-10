@@ -456,6 +456,23 @@ export default function DatasetQuality() {
 
         {result && (
           <>
+            {result.label_format === "voc" && (
+              <div
+                className="text-xs px-3 py-2 rounded-md leading-relaxed"
+                style={{
+                  background: "hsl(var(--primary) / 0.08)",
+                  color: "hsl(var(--primary))",
+                  border: "1px solid hsl(var(--primary) / 0.25)",
+                }}
+              >
+                {t('quality.vocDetected')}
+                {result.voc_segments && result.voc_segments.length > 1 && (
+                  <span className="ml-1">
+                    （{result.voc_segments.map((s) => s.split || 'root').join('、')}）
+                  </span>
+                )}
+              </div>
+            )}
             <Panel
               title={t('quality.resultTitle')}
               tooltip={t('quality.resultTooltip')}

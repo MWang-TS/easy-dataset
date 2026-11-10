@@ -311,7 +311,8 @@ def split_run():
 def dataset_bbox_histogram():
     """\u8fd4\u56de\u6807\u6ce8\u6846\u9762\u79ef\u5206\u5e03\u548c\u5bbd\u9ad8\u6bd4\u5206\u5e03\u76f4\u65b9\u56fe\u6570\u636e"""
     data = request.get_json(force=True)
-    result = DatasetService.bbox_histogram(label_dir=data.get('label_dir', ''))
+    result = DatasetService.bbox_histogram(label_dir=data.get('label_dir', ''),
+                                           image_dir=data.get('image_dir', ''))
     return jsonify(result)
 
 

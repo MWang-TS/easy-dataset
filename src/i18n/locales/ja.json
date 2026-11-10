@@ -233,7 +233,8 @@
     "issueFilesFound": "問題ファイル検出",
     "orphanImageFiles": "孤立画像（ラベルなし）",
     "orphanLabelFiles": "孤立ラベル（画像なし）",
-    "yesterday": "昨日"
+    "yesterday": "昨日",
+    "vocDetected": "Pascal VOC 形式（annotations/xmls/*.xml）を自動認識しました。XML を直接解析するため変換不要です。"
   },
   "viewer": {
     "imageDir": "画像ディレクトリ",
@@ -256,7 +257,8 @@
     "noLabel": "ラベルなし",
     "parseFailed": "解析失敗",
     "loadFailed": "読込失敗",
-    "boxCount": "{{count}}個のボックス"
+    "boxCount": "{{count}}個のボックス",
+    "vocDetected": "Pascal VOC 形式を自動認識しました。XML のボックスを直接読み込みます。編集する場合は先に YOLO へ変換してください。"
   },
   "convert": {
     "title": "フォーマット変換",
@@ -283,7 +285,7 @@
     "fromId": "旧ID",
     "toId": "新ID",
     "descLabelme2yolo": "LabelMe JSONアノテーションをYOLO TXT形式に変換",
-    "descVoc2yolo": "Pascal VOC XMLをYOLO TXT形式に変換",
+    "descVoc2yolo": "Pascal VOC XML を YOLO TXT に変換（クラス自動認識・classes.txt 出力）",
     "descYolo2voc": "YOLO TXTをPascal VOC XML形式に変換",
     "descClassRemap": "YOLOラベル内のクラスIDを変更・再マッピング",
     "descYolo2coco": "YOLOデータセットをCOCO JSON形式でエクスポート",

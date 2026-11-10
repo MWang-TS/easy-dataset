@@ -233,7 +233,8 @@
     "issueFilesFound": "Issues Found",
     "orphanImageFiles": "Orphan Images (no label)",
     "orphanLabelFiles": "Orphan Labels (no image)",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "vocDetected": "Pascal VOC format detected (annotations/xmls/*.xml). XML annotations are parsed directly, no conversion needed."
   },
   "viewer": {
     "imageDir": "Image Directory",
@@ -256,7 +257,8 @@
     "noLabel": "No Label",
     "parseFailed": "Parse failed",
     "loadFailed": "Load failed",
-    "boxCount": "{{count}} boxes"
+    "boxCount": "{{count}} boxes",
+    "vocDetected": "Pascal VOC format detected. XML boxes are read directly; convert to YOLO first if you need to edit annotations."
   },
   "convert": {
     "title": "Format Converter",
@@ -283,7 +285,7 @@
     "fromId": "Old ID",
     "toId": "New ID",
     "descLabelme2yolo": "Convert LabelMe JSON annotations to YOLO TXT format",
-    "descVoc2yolo": "Convert Pascal VOC XML to YOLO TXT format",
+    "descVoc2yolo": "Convert Pascal VOC XML to YOLO TXT (auto-detect classes and write classes.txt)",
     "descYolo2voc": "Convert YOLO TXT to Pascal VOC XML format",
     "descClassRemap": "Rename or remap class IDs within YOLO labels",
     "descYolo2coco": "Export YOLO dataset as COCO-format JSON",

@@ -33,6 +33,7 @@ from PIL import Image
 
 from services.model_utils import check_model_file, unsupported_task_message
 from services.label_format import is_rect_quad
+from services.voc_layout import detect_voc_segments
 
 _IMAGE_EXTS = {'.jpg', '.jpeg', '.png', '.bmp', '.webp'}
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -174,6 +175,32 @@ def _list_image_paths(dir_path: str, image_dir: str = '') -> List[str]:
             continue
         paths.extend(os.path.join(img_root, n) for n in names)
     return paths
+
+
+def _segment_has_txt_labels(image_dir: str) -> bool:
+    """判断某个图片目录是否已有 YOLO txt 标注（同级 labels/ 或同目录同名 .txt）。
+
+    用于区分「纯 VOC 数据集」与「已转换/混合数据集」，避免误拦截可正常标注的目录。
+    """
+    norm = os.path.normpath(image_dir)
+    labels_dir = os.path.join(os.path.dirname(norm), 'labels')
+    if os.path.isdir(labels_dir):
+        try:
+            if any(n.lower().endswith('.txt') for n in os.listdir(labels_dir)):
+                return True
+        except OSError:
+            pass
+    try:
+        names = sorted(n for n in os.listdir(norm) if _is_image(n))
+    except OSError:
+        return False
+    for name in names[:200]:
+        stem = os.path.splitext(name)[0]
+        if os.path.isfile(os.path.join(norm, stem + '.txt')):
+            return True
+        if os.path.isfile(os.path.join(labels_dir, stem + '.txt')):
+            return True
+    return False
 
 
 def _count_label_lines(label_path: str) -> int:
@@ -337,6 +364,36 @@ class AnnotationService:
             return {'success': False, 'message': f'目录不存在: {root}'}
         if _norm(label_dir) and not os.path.isdir(_norm(label_dir)):
             return {'success': False, 'message': f'标注目录不存在: {_norm(label_dir)}'}
+
+        # Pascal VOC（annotations/xmls/*.xml）不支持直接标注：提示先转换为 YOLO。
+        # 已存在 YOLO txt 的目录（转换后/混合）不拦截，保持原有行为。
+        try:
+            target_dirs = [d for d in (_norm(label_dir), _norm(label_output_dir)) if d]
+            for target in target_dirs:
+                names = os.listdir(target) if os.path.isdir(target) else []
+                has_txt = any(n.lower().endswith('.txt') for n in names)
+                has_xml = any(n.lower().endswith('.xml') for n in names)
+                if has_xml and not has_txt:
+                    return {
+                        'success': False,
+                        'voc': True,
+                        'message': ('所选目录里只有 Pascal VOC 的 XML 文件，标注页只支持 YOLO TXT，'
+                                    '写进去会污染原始 XML 目录。请先到「格式转换」执行 VOC → YOLO，'
+                                    '再把「标注目录」指向转换输出目录。'),
+                    }
+            if not target_dirs:
+                voc_segments = detect_voc_segments(manual_image_dir or root)
+                if voc_segments and not any(
+                        _segment_has_txt_labels(seg['image_dir']) for seg in voc_segments):
+                    return {
+                        'success': False,
+                        'voc': True,
+                        'message': ('该目录是 Pascal VOC 格式（annotations/xmls/*.xml），标注页只支持 YOLO TXT。'
+                                    '请先到「格式转换」执行 VOC → YOLO；然后在标注页把「图片目录」设为原始图片目录、'
+                                    '「标注目录」设为转换输出目录即可标注。'),
+                    }
+        except Exception:
+            pass  # 探测失败不影响正常打开
 
         img_root, layout = (manual_image_dir, 'manual') if manual_image_dir else resolve_image_root(root)
         images: List[Dict] = []
